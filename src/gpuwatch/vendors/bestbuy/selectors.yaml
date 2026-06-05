@@ -1,0 +1,5 @@
+title: "h1.heading-5"
+price: ".priceView-customer-price span"
+availability: ".fulfillment-add-to-cart-button"
+sold_by: ".fulfillment-fulfillment-summary"
+breadcrumb: "nav.breadcrumb"

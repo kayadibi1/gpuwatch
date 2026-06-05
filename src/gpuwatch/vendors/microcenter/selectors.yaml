@@ -1,0 +1,6 @@
+title: "h1"
+price: "[data-price]"
+price_attr: "data-price"
+availability: ".inventory"
+sold_by: "h1"
+breadcrumb: ".breadcrumb"

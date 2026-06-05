@@ -1,0 +1,5 @@
+title: "[data-selenium=productTitle]"
+price: "[data-selenium=pricingPrice]"
+availability: "[data-selenium=stockStatus]"
+sold_by: "[data-selenium=productTitle]"
+breadcrumb: ".breadcrumb"

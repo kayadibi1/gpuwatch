@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>gpuwatch</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; background: #0f1115; color: #e3e7ec; }
+  header { padding: 16px 24px; background: #12151c; border-bottom: 1px solid #222834; display: flex; align-items: center; gap: 16px; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 500; }
+  .pill.ok { background: #0f3b1d; color: #5ed98a; }
+  .pill.off { background: #3b1717; color: #f07070; }
+  .pill.warn { background: #3b2e0f; color: #f7c948; }
+  .pill.err { background: #3b0f0f; color: #ff7b7b; border: 1px solid #6b1717; }
+  .pill.mute { background: #1a1d26; color: #6b7280; }
+  main { padding: 24px; display: grid; gap: 24px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); max-width: 1400px; margin: 0 auto; }
+  section { background: #161923; border: 1px solid #222834; border-radius: 8px; padding: 16px; }
+  section h2 { margin: 0 0 12px 0; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #9aa5b4; }
+  .vendor-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .vendor { background: #0f1218; border: 1px solid #222834; border-radius: 6px; padding: 10px 12px; }
+  .vendor-name { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .vendor-meta { font-size: 12px; color: #6b7280; margin-top: 4px; }
+  .vendor-stats { margin-top: 8px; font-size: 12px; color: #9aa5b4; }
+  .vendor-stats span { margin-right: 10px; }
+  .vendor-actions { display: flex; gap: 6px; margin-top: 8px; align-items: center; flex-wrap: wrap; }
+  .vendor-actions button { padding: 3px 8px; font-size: 11px; }
+  .vendor-actions .inline-status { font-size: 11px; color: #6b7280; }
+  .vendor-next { margin-top: 4px; font-size: 11px; color: #6b7280; }
+  details.schtasks { margin-top: 8px; }
+  details.schtasks > summary { cursor: pointer; padding: 8px 0; font-size: 14px; font-weight: 600; color: #9aa5b4; text-transform: uppercase; letter-spacing: 0.5px; }
+  .schtasks-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); margin-top: 8px; }
+  .schtasks-card { background: #0f1218; border: 1px solid #222834; border-radius: 6px; padding: 12px; }
+  .schtasks-card h3 { margin: 0 0 6px 0; font-size: 13px; font-weight: 600; }
+  .schtasks-card pre { background: #0a0c11; color: #cdd4de; padding: 6px 8px; border-radius: 4px; font-size: 11px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; margin: 6px 0; }
+  .schtasks-card .cmd-row { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; }
+  .schtasks-card .cmd-row button { padding: 3px 8px; font-size: 11px; flex-shrink: 0; }
+  .schtasks-card .cmd-row .cmd-label { font-size: 11px; color: #9aa5b4; min-width: 52px; padding-top: 5px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  button, .btn { padding: 6px 14px; font-size: 13px; border: 1px solid #2f3645; background: #1c222e; color: #e3e7ec; border-radius: 5px; cursor: pointer; text-decoration: none; display: inline-block; }
+  button:hover, .btn:hover { background: #252c3b; }
+  button.primary { background: #2563eb; border-color: #2563eb; }
+  button.danger { background: #7a1f1f; border-color: #7a1f1f; }
+  button.primary:hover { background: #1d4ed8; }
+  button.danger:hover { background: #5d1515; }
+  select, input[type="text"] { padding: 6px 10px; border: 1px solid #2f3645; background: #0f1218; color: #e3e7ec; border-radius: 5px; font-size: 13px; }
+  .alert { padding: 8px 10px; border-bottom: 1px solid #222834; font-size: 12px; }
+  .alert:last-child { border-bottom: none; }
+  .alert .kind { font-weight: 600; color: #f7c948; }
+  .alert .key { color: #6b7280; margin-left: 6px; }
+  .log { background: #0a0c11; color: #9aa5b4; border-radius: 4px; padding: 10px; font-family: Consolas, Menlo, monospace; font-size: 11px; height: 400px; overflow-y: auto; white-space: pre-wrap; }
+  .log .line { padding: 1px 0; }
+  .log .line.warn { color: #f7c948; }
+  .log .line.error { color: #f07070; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .banner { padding: 10px 14px; background: #3b2e0f; color: #f7c948; border: 1px solid #6b5110; border-radius: 5px; margin-bottom: 16px; }
+  .banner.err { background: #3b1717; color: #f07070; border-color: #6b1717; }
+  a { color: #3b82f6; }
+</style>
+</head>
+<body>
+<header>
+  <h1>gpuwatch</h1>
+  <span class="pill {% if daemon.running %}ok{% else %}off{% endif %}">
+    {% if daemon.running %}running (pid {{ daemon.pid }}){% else %}stopped{% endif %}
+  </span>
+  {% if daemon.source == "external" %}<span class="pill warn">external</span>{% endif %}
+  <div style="flex: 1"></div>
+  <form id="daemon-start" method="post" action="/api/daemon/start" style="display:inline;"><button class="primary" type="submit" {% if daemon.running %}disabled{% endif %}>Start</button></form>
+  <form id="daemon-stop" method="post" action="/api/daemon/stop" style="display:inline;"><button class="danger" type="submit" {% if not daemon.running %}disabled{% endif %}>Stop</button></form>
+  <a class="btn" href="/config">Config</a>
+</header>
+
+<main>
+<div style="grid-column: 1 / 3;">
+  {% if not secrets_ok %}
+  <div class="banner err">
+    Secrets missing — run <code>uv run gpuwatch setup-secrets</code> in a terminal before starting.
+  </div>
+  {% endif %}
+</div>
+
+<section>
+  <h2>Vendors</h2>
+  <div class="vendor-grid">
+    {% for v in vendors %}
+    {% set hpill = {'healthy': 'ok', 'degraded': 'warn', 'broken': 'err', 'idle': 'mute'}[v.health] %}
+    <div class="vendor" data-vendor="{{ v.vendor }}">
+      <div class="vendor-name">
+        {{ v.vendor }}
+        <span class="pill {{ hpill }}" title="{{ v.health_reason }}">{{ v.health }}</span>
+        <span class="pill warn">{{ v.fetcher }}</span>
+      </div>
+      <div class="vendor-meta">{{ v.url_count }} URL{{ 's' if v.url_count != 1 else '' }}</div>
+      <div class="vendor-stats">
+        <span>last poll: {{ v.last_poll.strftime('%H:%M:%S') if v.last_poll else '—' }}</span>
+        <span>obs 24h: {{ v.observations_24h }}</span>
+        <span>in-stock: {{ v.in_stock_24h }}</span>
+        <span>near-miss: {{ v.near_miss_24h }}</span>
+      </div>
+      <div class="vendor-next">{{ v.next_poll_hint }}</div>
+      <div class="vendor-actions">
+        <button type="button" onclick="vendorTest(this, '{{ v.vendor }}')">Test</button>
+        <button type="button" onclick="vendorToggle(this, '{{ v.vendor }}')">
+          {% if v.enabled %}Disable{% else %}Enable{% endif %}
+        </button>
+        <span class="inline-status"></span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="actions">
+    <form method="post" action="/api/test-notify" onsubmit="runAction(event, 'test-notify')">
+      <button type="submit">Test Telegram</button>
+    </form>
+    <form method="post" action="/api/simulate-instock" onsubmit="runAction(event, 'simulate')">
+      <select name="vendor">
+        {% for v in simulate_choices %}<option value="{{ v }}">{{ v }}</option>{% endfor %}
+      </select>
+      <button type="submit">Simulate in-stock</button>
+    </form>
+    <span id="action-status" style="color: #9aa5b4; font-size: 12px;"></span>
+  </div>
+</section>
+
+<section>
+  <h2>Recent alerts</h2>
+  {% if alerts %}
+    {% for a in alerts %}
+    <div class="alert">
+      <span class="kind">{{ a.kind }}</span>
+      <span class="key">{{ a.dedup_key }}</span>
+      <div style="color: #6b7280; font-size: 11px;">{{ a.sent_at.strftime('%Y-%m-%d %H:%M:%S') }} via {{ a.channel }}{% if not a.delivered %} (failed){% endif %}</div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div style="color: #6b7280;">No alerts yet.</div>
+  {% endif %}
+</section>
+
+<section style="grid-column: 1 / 3;">
+  <details class="schtasks">
+    <summary>Windows Task Scheduler</summary>
+    <div id="schtasks-body">
+      <div style="color: #6b7280; font-size: 12px; margin-bottom: 8px;">
+        Run commands in an <b>admin PowerShell</b>. Status is queried with
+        <code>schtasks /Query</code>; refresh by reopening this panel.
+      </div>
+      <div class="schtasks-grid">
+        <div class="schtasks-card">
+          <h3>Boot auto-start <span class="pill mute" id="st-gpuwatch">?</span></h3>
+          <div style="color: #9aa5b4; font-size: 11px;">Task name: <code>gpuwatch</code></div>
+          <div class="cmd-row">
+            <span class="cmd-label">Install</span>
+            <pre id="cmd-gw-install">schtasks /Create /XML "C:\Users\Sidar\auto\gpuwatch\deploy\gpuwatch.xml" /TN "gpuwatch"</pre>
+            <button onclick="copyCmd('cmd-gw-install', this)">Copy</button>
+          </div>
+          <div class="cmd-row">
+            <span class="cmd-label">Enable</span>
+            <pre id="cmd-gw-enable">schtasks /Change /TN gpuwatch /ENABLE</pre>
+            <button onclick="copyCmd('cmd-gw-enable', this)">Copy</button>
+          </div>
+          <div class="cmd-row">
+            <span class="cmd-label">Disable</span>
+            <pre id="cmd-gw-disable">schtasks /Change /TN gpuwatch /DISABLE</pre>
+            <button onclick="copyCmd('cmd-gw-disable', this)">Copy</button>
+          </div>
+          <div class="cmd-row">
+            <span class="cmd-label">Delete</span>
+            <pre id="cmd-gw-delete">schtasks /Delete /TN gpuwatch /F</pre>
+            <button onclick="copyCmd('cmd-gw-delete', this)">Copy</button>
+          </div>
+        </div>
+        <div class="schtasks-card">
+          <h3>Daily heartbeat <span class="pill mute" id="st-gpuwatch-heartbeat">?</span></h3>
+          <div style="color: #9aa5b4; font-size: 11px;">Task name: <code>gpuwatch-heartbeat</code></div>
+          <div class="cmd-row">
+            <span class="cmd-label">Install</span>
+            <pre id="cmd-hb-install">schtasks /Create /TN "gpuwatch-heartbeat" /SC DAILY /ST 09:00 /TR "cmd /c cd /d C:\Users\Sidar\auto\gpuwatch && uv run gpuwatch heartbeat"</pre>
+            <button onclick="copyCmd('cmd-hb-install', this)">Copy</button>
+          </div>
+          <div class="cmd-row">
+            <span class="cmd-label">Delete</span>
+            <pre id="cmd-hb-delete">schtasks /Delete /TN gpuwatch-heartbeat /F</pre>
+            <button onclick="copyCmd('cmd-hb-delete', this)">Copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </details>
+</section>
+
+<section style="grid-column: 1 / 3;">
+  <h2>Live logs</h2>
+  <div class="log" id="log"></div>
+</section>
+</main>
+
+<script>
+async function runAction(ev, kind) {
+  ev.preventDefault();
+  const form = ev.target;
+  const url = form.action;
+  const data = new FormData(form);
+  const statusEl = document.getElementById('action-status');
+  statusEl.textContent = 'running...';
+  try {
+    const res = await fetch(url, { method: 'POST', body: data });
+    const j = await res.json();
+    statusEl.textContent = JSON.stringify(j);
+  } catch (e) { statusEl.textContent = 'error: ' + e; }
+}
+
+const logEl = document.getElementById('log');
+const MAX_LINES = 400;
+function appendLog(line) {
+  const div = document.createElement('div');
+  div.className = 'line';
+  if (line.includes('"level": "warning"')) div.classList.add('warn');
+  if (line.includes('"level": "error"')) div.classList.add('error');
+  div.textContent = line;
+  logEl.appendChild(div);
+  while (logEl.children.length > MAX_LINES) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+fetch('/logs/recent').then(r => r.json()).then(j => j.lines.forEach(appendLog));
+const es = new EventSource('/logs/stream');
+es.onmessage = (e) => appendLog(e.data);
+es.onerror = () => { logEl.appendChild(Object.assign(document.createElement('div'), {className: 'line warn', textContent: '[log stream disconnected]'})); };
+
+// Status polling for daemon status pill
+setInterval(async () => {
+  try {
+    const r = await fetch('/api/status');
+    const s = await r.json();
+    const pill = document.querySelector('header .pill');
+    pill.className = 'pill ' + (s.running ? 'ok' : 'off');
+    pill.textContent = s.running ? `running (pid ${s.pid})` : 'stopped';
+  } catch {}
+}, 5000);
+
+// Make the start/stop forms use fetch so page doesn't fully reload
+for (const id of ['daemon-start', 'daemon-stop']) {
+  const f = document.getElementById(id);
+  f.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = f.querySelector('button');
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = id === 'daemon-start' ? 'starting...' : 'stopping...';
+    try {
+      const r = await fetch(f.action, { method: 'POST' });
+      if (!r.ok) {
+        let msg = `HTTP ${r.status}`;
+        try { const j = await r.json(); if (j.error) msg = j.error; } catch(e) {}
+        alert('Daemon failed to start:\n\n' + msg);
+        btn.disabled = false;
+        btn.textContent = orig;
+        return;
+      }
+      setTimeout(() => location.reload(), 800);
+    } catch (e) {
+      alert('Request failed: ' + e);
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  });
+}
+
+// Per-vendor actions
+async function vendorTest(btn, vendor) {
+  const card = btn.closest('.vendor');
+  const el = card.querySelector('.inline-status');
+  el.textContent = 'sending...';
+  btn.disabled = true;
+  try {
+    const r = await fetch(`/api/vendor/${encodeURIComponent(vendor)}/test`, { method: 'POST' });
+    const j = await r.json();
+    if (j.sent) {
+      el.textContent = `sent · ${j.roundtrip_ms}ms`;
+    } else {
+      el.textContent = `failed${j.error ? ': ' + j.error : ''}`;
+    }
+  } catch (e) {
+    el.textContent = 'error: ' + e;
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => { el.textContent = ''; }, 5000);
+  }
+}
+
+async function vendorToggle(btn, vendor) {
+  const card = btn.closest('.vendor');
+  const el = card.querySelector('.inline-status');
+  btn.disabled = true;
+  el.textContent = 'saving...';
+  try {
+    const r = await fetch(`/api/vendor/${encodeURIComponent(vendor)}/toggle`, { method: 'POST' });
+    const j = await r.json();
+    btn.textContent = j.enabled ? 'Disable' : 'Enable';
+    if (j.restart_required) {
+      el.textContent = j.enabled ? 'enabled (restart daemon to apply)' : 'disabled (restart daemon to apply)';
+    } else {
+      el.textContent = j.enabled ? 'enabled' : 'disabled';
+    }
+  } catch (e) {
+    el.textContent = 'error: ' + e;
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => { el.textContent = ''; }, 5000);
+  }
+}
+
+// schtasks status + copy
+async function copyCmd(id, btn) {
+  const pre = document.getElementById(id);
+  if (!pre) return;
+  const txt = pre.textContent;
+  try {
+    await navigator.clipboard.writeText(txt);
+    const prev = btn.textContent;
+    btn.textContent = 'copied';
+    setTimeout(() => { btn.textContent = prev; }, 1500);
+  } catch (e) {
+    btn.textContent = 'copy failed';
+  }
+}
+
+async function refreshSchtasks() {
+  try {
+    const r = await fetch('/api/schtasks/status');
+    const j = await r.json();
+    const map = {
+      'st-gpuwatch': j.gpuwatch,
+      'st-gpuwatch-heartbeat': j.gpuwatch_heartbeat,
+    };
+    for (const [id, state] of Object.entries(map)) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      el.textContent = state || '?';
+      el.className = 'pill ' + (
+        state === 'installed' ? 'ok' :
+        state === 'disabled' ? 'warn' :
+        state === 'missing' ? 'off' : 'mute'
+      );
+    }
+  } catch {}
+}
+const schtasksDetails = document.querySelector('details.schtasks');
+if (schtasksDetails) {
+  schtasksDetails.addEventListener('toggle', () => {
+    if (schtasksDetails.open) refreshSchtasks();
+  });
+}
+</script>
+</body>
+</html>

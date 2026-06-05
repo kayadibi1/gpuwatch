@@ -1,0 +1,5 @@
+title: "#productTitle"
+price: ".a-price-whole"
+availability: "#availability"
+sold_by: "#merchant-info"
+breadcrumb: "#wayfinding-breadcrumbs"

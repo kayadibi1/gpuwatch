@@ -1,0 +1,5 @@
+title: "h1[itemprop='name']"
+price: "span[itemprop='price']"
+availability: "[data-testid='fulfillment-shipping']"
+sold_by: "[data-testid='product-seller-info']"
+breadcrumb: "nav[aria-label='breadcrumb']"

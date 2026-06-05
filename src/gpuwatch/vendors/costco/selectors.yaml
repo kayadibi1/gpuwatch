@@ -1,0 +1,5 @@
+title: "h1[automation-id='productName']"
+price: "[automation-id='productPriceOutput']"
+availability: "[automation-id='inventoryMessageBlock']"
+sold_by: "h1[automation-id='productName']"
+breadcrumb: ".crumbs"

@@ -1,0 +1,5 @@
+title: "h1.product-title"
+price: ".price-current"
+availability: ".product-inventory"
+sold_by: ".product-seller"
+breadcrumb: ".breadcrumb"

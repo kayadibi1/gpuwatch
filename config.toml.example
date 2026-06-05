@@ -1,0 +1,121 @@
+# gpuwatch non-secret runtime configuration -- template.
+# Copy to config.toml and edit. config.toml is gitignored.
+
+[general]
+timezone = "America/Los_Angeles"
+dry_run_default = true
+
+[ship_to]
+# Verified against order-review page before any place-order click.
+# All fields required. Name match is case-insensitive + trimmed.
+name = "SET ME"
+street_number = "SET ME"
+zip = "SET ME"
+
+[payment]
+# Verified against vendor's payment section on order-review page.
+# Used to select the pre-saved card.
+card_last4 = "SET ME"
+card_exp_month = 0
+card_exp_year = 0
+card_brand = "SET ME"  # one of: visa, mastercard, amex, discover
+
+[scheduler]
+min_poll_seconds = 45
+max_poll_seconds = 180
+absolute_min_seconds = 30  # hard floor; not overridable
+
+[notifications]
+primary = "telegram"
+fallback = "email"
+
+[observability]
+prometheus_enabled = false
+prometheus_port = 9090
+daily_summary_hour = 9
+
+# Each enabled vendor must list at least one product_url. Run
+# `python scripts/vendor_login.py --vendor <name>` to establish the
+# persistent Chromium session once, then paste product URLs below.
+
+[vendors.bestbuy]
+enabled = false
+full_auto_after_first = false
+product_urls = []
+openbox_urls = []
+
+[vendors.newegg]
+enabled = false
+full_auto_after_first = false
+product_urls = []
+openbox_urls = []
+
+[vendors.bhphoto]
+enabled = false
+full_auto_after_first = false
+product_urls = []
+openbox_urls = []
+
+[vendors.microcenter]
+enabled = false
+full_auto_after_first = false
+product_urls = []
+openbox_urls = []
+
+[vendors.amazon]
+enabled = false
+full_auto_after_first = false
+product_urls = []
+openbox_urls = []
+
+[vendors.nvidia_marketplace]
+enabled = false
+full_auto_after_first = false
+product_urls = []
+openbox_urls = []
+
+[vendors.asus]
+enabled = false
+full_auto_after_first = false
+product_urls = []
+openbox_urls = []
+
+[vendors.msi]
+enabled = false
+full_auto_after_first = false
+product_urls = []
+openbox_urls = []
+
+[vendors.gigabyte]
+enabled = false
+full_auto_after_first = false
+product_urls = []
+openbox_urls = []
+
+[vendors.pny]
+enabled = false
+full_auto_after_first = false
+product_urls = []
+openbox_urls = []
+
+[vendors.zotac]
+enabled = false
+full_auto_after_first = false
+product_urls = []
+openbox_urls = []
+
+[vendors.walmart]
+enabled = false
+full_auto_after_first = false
+product_urls = []
+openbox_urls = []
+# Default to "http"; switch to "nodriver" if Walmart blocks curl_cffi TLS.
+fetcher = "http"
+
+[vendors.costco]
+enabled = false
+full_auto_after_first = false
+product_urls = []
+openbox_urls = []
+# Default to "http"; switch to "nodriver" if Costco blocks curl_cffi TLS.
+fetcher = "http"

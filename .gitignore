@@ -1,0 +1,42 @@
+# Secrets / local config
+.env
+.env.local
+
+# Encrypted state
+data/
+*.db
+*.db-journal
+
+# Browser sessions
+sessions/
+
+# Captures
+screenshots/
+
+# Logs
+logs/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+dist/
+build/
+*.egg-info/
+
+# Venv / uv
+.venv/
+uv.lock.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+config.toml

@@ -1,0 +1,83 @@
+[project]
+name = "gpuwatch"
+version = "0.1.0"
+description = "RTX 5090 monitoring and auto-checkout tool — personal use"
+requires-python = ">=3.11"
+readme = "README.md"
+authors = [{name = "Sidar"}]
+dependencies = [
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "structlog>=24.1",
+    "httpx[http2]>=0.27",
+    "tenacity>=8.2",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "keyring>=24.3",
+    "apscheduler>=3.10",
+    "playwright>=1.42",
+    "python-telegram-bot>=21.0",
+    "tomli>=2.0; python_version<'3.11'",
+    "pyjwt[crypto]>=2.8",
+    "pyyaml>=6.0",
+    "prometheus-client>=0.20",
+    "click>=8.1",
+    "selectolax>=0.3.21",
+    "aiohttp>=3.9",
+    "aiosmtplib>=3.0",
+    "curl_cffi>=0.7",
+    "nodriver>=0.48.1",
+    "fastapi>=0.136.0",
+    "uvicorn>=0.44.0",
+    "jinja2>=3.1.6",
+    "python-multipart>=0.0.26",
+    "psutil>=7.2.2",
+    "plyer>=2.1.0",
+    "opencv-python>=4.13.0.92",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=4.1",
+    "hypothesis>=6.99",
+    "respx>=0.20",
+    "freezegun>=1.4",
+    "bandit>=1.7",
+    "pip-audit>=2.7",
+    "ruff>=0.3",
+    "mypy>=1.9",
+    "aiosmtpd>=1.4",
+]
+
+[project.scripts]
+gpuwatch = "gpuwatch.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gpuwatch"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+markers = [
+    "security: invariant-bypass tests, must all pass for make security",
+    "integration: tests that start local mock servers",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "B", "UP", "S", "ASYNC"]
+ignore = ["S101"]  # allow assert in tests
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true

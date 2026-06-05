@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>gpuwatch config</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; background: #0f1115; color: #e3e7ec; }
+  header { padding: 16px 24px; background: #12151c; border-bottom: 1px solid #222834; }
+  header h1 { margin: 0; font-size: 20px; }
+  main { padding: 24px; max-width: 1000px; margin: 0 auto; }
+  section { background: #161923; border: 1px solid #222834; border-radius: 8px; padding: 18px; margin-bottom: 20px; }
+  h2 { margin: 0 0 14px 0; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #9aa5b4; }
+  label { display: block; margin: 8px 0 4px; font-size: 13px; color: #9aa5b4; }
+  input[type=text], input[type=number], textarea, select { width: 100%; padding: 8px 10px; border: 1px solid #2f3645; background: #0f1218; color: #e3e7ec; border-radius: 5px; font-size: 13px; box-sizing: border-box; font-family: inherit; }
+  textarea { font-family: Consolas, Menlo, monospace; font-size: 12px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 180px; }
+  button { padding: 10px 24px; font-size: 14px; border: 1px solid #2563eb; background: #2563eb; color: white; border-radius: 5px; cursor: pointer; }
+  button:hover { background: #1d4ed8; }
+  a { color: #3b82f6; }
+  .vendor-block { background: #0f1218; border: 1px solid #222834; border-radius: 6px; padding: 12px; margin-bottom: 10px; }
+  .vendor-head { font-weight: 600; margin-bottom: 8px; }
+  .inline { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+  .inline label { margin: 0; }
+</style>
+</head>
+<body>
+<header><h1>gpuwatch config — <a href="/">dashboard</a></h1></header>
+<main>
+<form method="post" action="/config">
+
+<section>
+<h2>General</h2>
+<div class="row">
+<div><label>Timezone</label><input type="text" name="timezone" value="{{ cfg.get('general', {}).get('timezone', 'America/New_York') }}"></div>
+<div class="inline" style="padding-top: 22px;">
+  <input type="checkbox" name="dry_run_default" id="dry_run_default" {% if cfg.get('general', {}).get('dry_run_default', True) %}checked{% endif %}>
+  <label for="dry_run_default">Dry-run default (strongly recommended)</label>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Ship-to</h2>
+{% set ship = cfg.get('ship_to', {}) %}
+<label>Name(s) — comma-separated for multiple acceptable names</label>
+{% if ship.get('name') is sequence and ship.get('name') is not string %}
+<input type="text" name="ship_name" value="{{ ship.get('name') | join(', ') }}">
+{% else %}
+<input type="text" name="ship_name" value="{{ ship.get('name', '') }}">
+{% endif %}
+<div class="row">
+<div><label>Street number</label><input type="text" name="ship_street_number" value="{{ ship.get('street_number', '') }}"></div>
+<div><label>ZIP</label><input type="text" name="ship_zip" value="{{ ship.get('zip', '') }}"></div>
+</div>
+</section>
+
+<section>
+<h2>Payment</h2>
+{% set pay = cfg.get('payment', {}) %}
+<div class="row">
+<div><label>Card last 4</label><input type="text" name="card_last4" maxlength="4" value="{{ pay.get('card_last4', '') }}"></div>
+<div><label>Exp month (1-12)</label><input type="number" name="card_exp_month" min="1" max="12" value="{{ pay.get('card_exp_month', '') }}"></div>
+<div><label>Exp year</label><input type="number" name="card_exp_year" min="2024" max="2100" value="{{ pay.get('card_exp_year', '') }}"></div>
+<div><label>Brand</label>
+<select name="card_brand">
+{% for b in ['visa','mastercard','amex','discover'] %}
+<option value="{{ b }}" {% if pay.get('card_brand') == b %}selected{% endif %}>{{ b }}</option>
+{% endfor %}
+</select>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Scheduler</h2>
+{% set s = cfg.get('scheduler', {}) %}
+<div class="row">
+<div><label>Min poll seconds</label><input type="number" name="min_poll_seconds" min="30" value="{{ s.get('min_poll_seconds', 45) }}"></div>
+<div><label>Max poll seconds</label><input type="number" name="max_poll_seconds" min="30" value="{{ s.get('max_poll_seconds', 180) }}"></div>
+</div>
+</section>
+
+<section>
+<h2>Vendors</h2>
+{% set vendors_config = cfg.get('vendors', {}) %}
+{% for vname in ['bestbuy','newegg','bhphoto','microcenter','amazon','nvidia_marketplace','asus','msi','gigabyte','pny','zotac'] %}
+{% set v = vendors_config.get(vname, {}) %}
+<div class="vendor-block">
+<div class="vendor-head">{{ vname }}</div>
+<div class="row">
+<div class="inline">
+<input type="checkbox" name="{{ vname }}_enabled" id="{{ vname }}_enabled" {% if v.get('enabled') %}checked{% endif %}>
+<label for="{{ vname }}_enabled">Enabled</label>
+</div>
+<div>
+<label>Fetcher</label>
+<select name="{{ vname }}_fetcher">
+{% for f in ['http','playwright','nodriver'] %}
+<option value="{{ f }}" {% if v.get('fetcher', 'http') == f %}selected{% endif %}>{{ f }}</option>
+{% endfor %}
+</select>
+</div>
+<div class="inline" style="padding-top: 22px;">
+<input type="checkbox" name="{{ vname }}_nodriver_headless" id="{{ vname }}_nodriver_headless" {% if v.get('nodriver_headless', True) %}checked{% endif %}>
+<label for="{{ vname }}_nodriver_headless">nodriver headless</label>
+</div>
+</div>
+<label>Product URLs (one per line)</label>
+<textarea name="{{ vname }}_urls" rows="3">{{ (v.get('product_urls', []) or []) | join('\n') }}</textarea>
+</div>
+{% endfor %}
+</section>
+
+<div style="text-align: right;"><button type="submit">Save</button></div>
+</form>
+</main>
+</body>
+</html>
