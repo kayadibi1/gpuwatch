@@ -2,6 +2,8 @@
 
 RTX 5090 monitoring and auto-checkout tool for **personal use** on Windows 11.
 
+![41 security invariant tests passing](docs/img/security-tests.png)
+
 ## Why this is here (for reviewers)
 
 This is an agent-safety study: an autonomous agent that *can* spend money, engineered so that it provably will not misbehave. The point is the constraint architecture, not the GPU.
